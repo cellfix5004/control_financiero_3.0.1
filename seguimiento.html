@@ -39,7 +39,7 @@ import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase
 import {getFirestore,doc,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const firebaseConfig={apiKey:"AIzaSyBMJVj0ohfkjJYPN5W2Zo7GyVc-ZuzR0Cc",authDomain:"nuevo-3-e8988.firebaseapp.com",projectId:"nuevo-3-e8988",storageBucket:"nuevo-3-e8988.firebasestorage.app",messagingSenderId:"987920010804",appId:"1:987920010804:web:1b9b07037ca5b181ddc461"};
-const ESTADOS=['Recibido','En revisión','Esperando pieza','En reparación','Listo para entregar','Entregado'];
+const ESTADOS=['Recibido','En revisión','En espera','En reparación','Listo para entregar','Entregado'];
 const FOTO_OK=/^https:\/\/(drive\.google\.com|lh3\.googleusercontent\.com)\//;
 const app=document.getElementById('app');
 
@@ -48,7 +48,10 @@ function fecha(iso){try{return new Date(iso).toLocaleString('es-HN',{day:'numeri
 function noEncontrado(){app.innerHTML='<div class="brand">CELL FIX</div><h1>No encontramos tu equipo</h1><p class="sub">Revisa que el código QR esté completo o pregunta en el taller.</p>';}
 
 function pintar(d){
+  if(d.estado==='Esperando pieza')d.estado='En espera';
   const idx=Math.max(0,ESTADOS.indexOf(d.estado));
+  const esp=d.espera||{};
+  const espBox=d.estado==='En espera'?'<div class="card" style="border-color:#f59e0b"><b>Tu equipo está en espera</b><p style="margin:8px 0 0">'+(esp.motivo?esc(esp.motivo):'Estamos esperando para continuar con tu reparación.')+'</p>'+(esp.estimado?'<p class="sub" style="margin:8px 0 0">Fecha estimada: '+esc(new Date(esp.estimado+'T12:00:00').toLocaleDateString('es-HN',{day:'numeric',month:'long',year:'numeric'}))+'</p>':'')+'</div>':'';
   const ups=(d.updates||[]).slice().reverse();
   app.innerHTML=
    '<div class="brand">CELL FIX</div>'+
@@ -58,7 +61,7 @@ function pintar(d){
    (d.trabajo?'<p class="sub" style="margin:10px 0 0">Trabajo: '+esc(d.trabajo)+'</p>':'')+
    '<ul class="steps">'+ESTADOS.map((e,i)=>'<li class="'+(i<idx?'on':'')+(i===idx?' on cur':'')+'"><i></i>'+esc(e)+'</li>').join('')+'</ul>'+
    (d.actualizado?'<p class="sub" style="margin:12px 0 0;font-size:13px">Última actualización: '+esc(fecha(d.actualizado))+'</p>':'')+'</div>'+
-   '<div class="card"><b>Novedades</b>'+
+   espBox+'<div class="card"><b>Novedades</b>'+
    (ups.length?ups.map(u=>'<div class="u"><small>'+esc(fecha(u.fecha))+'</small>'+(u.texto?'<div>'+esc(u.texto)+'</div>':'')+
      ((u.fotos||[]).filter(f=>FOTO_OK.test(f)).length?'<div class="ph">'+(u.fotos||[]).filter(f=>FOTO_OK.test(f)).map(f=>'<img loading="lazy" src="'+esc(f)+'" alt="Foto del proceso">').join('')+'</div>':'')+'</div>').join(''):'<p class="sub" style="margin:8px 0 0">Todavía no hay novedades. Te avisaremos por aquí.</p>')+'</div>'+
    '<p class="foot">Esta página se actualiza sola.</p>';
