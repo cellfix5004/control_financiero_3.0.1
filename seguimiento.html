@@ -48,8 +48,8 @@ function fecha(iso){try{return new Date(iso).toLocaleString('es-HN',{day:'numeri
 function noEncontrado(){app.innerHTML='<div class="brand">CELL FIX</div><h1>No encontramos tu equipo</h1><p class="sub">Revisa que el código QR esté completo o pregunta en el taller.</p>';}
 
 function fotosOk(a){return (a||[]).filter(f=>FOTO_OK.test(f));}
-function recibidoBox(d){const r=d.recibido||{},fs=fotosOk(r.fotos);if(!r.detalles&&!fs.length)return '';
-  return '<div class="card"><b>Cómo recibimos tu equipo</b>'+(r.detalles?'<p style="margin:8px 0 0">'+esc(r.detalles)+'</p>':'')+(d.creado?'<p class="sub" style="margin:6px 0 0;font-size:13px">Recibido el '+esc(d.creado)+'</p>':'')+(fs.length?'<div class="ph">'+fs.map(f=>'<img loading="lazy" src="'+esc(f)+'" alt="Foto al recibir">').join('')+'</div>':'')+'</div>';}
+function recibidoBox(d){const r=d.recibido||{},fs=fotosOk(r.fotos);
+  return '<div class="card"><b>Así se recibió tu dispositivo</b>'+(r.detalles?'<p style="margin:8px 0 0">'+esc(r.detalles)+'</p>':'')+(d.creado?'<p class="sub" style="margin:6px 0 0;font-size:13px">Recibido el '+esc(d.creado)+'</p>':'')+(fs.length?'<div class="ph">'+fs.map(f=>'<img loading="lazy" src="'+esc(f)+'" alt="Foto al recibir">').join('')+'</div>':'<p class="sub" style="margin:8px 0 0;font-size:13px">Aún no hay fotos del estado en que se recibió.</p>')+'</div>';}
 function extrasBox(d){const x=(d.extras||[]).slice().reverse();if(!x.length)return '';
   return '<div class="card" style="border-color:#f59e0b"><b>Pieza adicional dañada</b><p class="sub" style="margin:6px 0 0">Durante la revisión encontramos esto en tu equipo:</p>'+x.map(e=>'<div class="u"><b>'+esc(e.pieza)+'</b>'+(e.nota?'<div>'+esc(e.nota)+'</div>':'')+(e.fecha?'<small style="margin:4px 0 0">'+esc(fecha(e.fecha))+'</small>':'')+'</div>').join('')+'<p class="sub" style="margin:8px 0 0;font-size:13px">Te contactaremos para confirmar cómo proceder.</p></div>';}
 function pintar(d){
