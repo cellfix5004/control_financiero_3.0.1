@@ -47,6 +47,11 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','
 function fecha(iso){try{return new Date(iso).toLocaleString('es-HN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
 function noEncontrado(){app.innerHTML='<div class="brand">CELL FIX</div><h1>No encontramos tu equipo</h1><p class="sub">Revisa que el código QR esté completo o pregunta en el taller.</p>';}
 
+function fotosOk(a){return (a||[]).filter(f=>FOTO_OK.test(f));}
+function recibidoBox(d){const r=d.recibido||{},fs=fotosOk(r.fotos);if(!r.detalles&&!fs.length)return '';
+  return '<div class="card"><b>Cómo recibimos tu equipo</b>'+(r.detalles?'<p style="margin:8px 0 0">'+esc(r.detalles)+'</p>':'')+(d.creado?'<p class="sub" style="margin:6px 0 0;font-size:13px">Recibido el '+esc(d.creado)+'</p>':'')+(fs.length?'<div class="ph">'+fs.map(f=>'<img loading="lazy" src="'+esc(f)+'" alt="Foto al recibir">').join('')+'</div>':'')+'</div>';}
+function extrasBox(d){const x=(d.extras||[]).slice().reverse();if(!x.length)return '';
+  return '<div class="card" style="border-color:#f59e0b"><b>Pieza adicional dañada</b><p class="sub" style="margin:6px 0 0">Durante la revisión encontramos esto en tu equipo:</p>'+x.map(e=>'<div class="u"><b>'+esc(e.pieza)+'</b>'+(e.nota?'<div>'+esc(e.nota)+'</div>':'')+(e.fecha?'<small style="margin:4px 0 0">'+esc(fecha(e.fecha))+'</small>':'')+'</div>').join('')+'<p class="sub" style="margin:8px 0 0;font-size:13px">Te contactaremos para confirmar cómo proceder.</p></div>';}
 function pintar(d){
   if(d.estado==='Esperando pieza')d.estado='En espera';
   const idx=Math.max(0,ESTADOS.indexOf(d.estado));
@@ -55,13 +60,13 @@ function pintar(d){
   const ups=(d.updates||[]).slice().reverse();
   app.innerHTML=
    '<div class="brand">CELL FIX</div>'+
-   '<h1>'+esc(d.equipo||'Tu equipo')+'</h1>'+
+   '<h1>'+esc(d.equipo||'Tu equipo')+'</h1>'+(d.num?'<p class="sub" style="margin:0 0 4px">Reparación N.º '+String(d.num).padStart(4,'0')+'</p>':'')+
    '<p class="sub">'+(d.cliente?'Hola '+esc(d.cliente)+', aquí ves el avance de tu reparación.':'Aquí ves el avance de tu reparación.')+'</p>'+
    '<div class="card"><span class="pill'+(idx===ESTADOS.length-1?' done':'')+'">'+esc(ESTADOS[idx])+'</span>'+
    (d.trabajo?'<p class="sub" style="margin:10px 0 0">Trabajo: '+esc(d.trabajo)+'</p>':'')+
    '<ul class="steps">'+ESTADOS.map((e,i)=>'<li class="'+(i<idx?'on':'')+(i===idx?' on cur':'')+'"><i></i>'+esc(e)+'</li>').join('')+'</ul>'+
    (d.actualizado?'<p class="sub" style="margin:12px 0 0;font-size:13px">Última actualización: '+esc(fecha(d.actualizado))+'</p>':'')+'</div>'+
-   espBox+'<div class="card"><b>Novedades</b>'+
+   recibidoBox(d)+extrasBox(d)+espBox+'<div class="card"><b>Novedades</b>'+
    (ups.length?ups.map(u=>'<div class="u"><small>'+esc(fecha(u.fecha))+'</small>'+(u.texto?'<div>'+esc(u.texto)+'</div>':'')+
      ((u.fotos||[]).filter(f=>FOTO_OK.test(f)).length?'<div class="ph">'+(u.fotos||[]).filter(f=>FOTO_OK.test(f)).map(f=>'<img loading="lazy" src="'+esc(f)+'" alt="Foto del proceso">').join('')+'</div>':'')+'</div>').join(''):'<p class="sub" style="margin:8px 0 0">Todavía no hay novedades. Te avisaremos por aquí.</p>')+'</div>'+
    '<p class="foot">Esta página se actualiza sola.</p>';
