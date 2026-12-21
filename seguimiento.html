@@ -63,7 +63,7 @@ function pintar(d){
    '<h1>'+esc(d.equipo||'Tu equipo')+'</h1>'+(d.num?'<p class="sub" style="margin:0 0 4px">Reparación N.º '+String(d.num).padStart(4,'0')+'</p>':'')+
    '<p class="sub">'+(d.cliente?'Hola '+esc(d.cliente)+', aquí ves el avance de tu reparación.':'Aquí ves el avance de tu reparación.')+'</p>'+
    '<div class="card"><span class="pill'+(idx===ESTADOS.length-1?' done':'')+'">'+esc(ESTADOS[idx])+'</span>'+
-   (d.trabajo?'<p class="sub" style="margin:10px 0 0">Trabajo: '+esc(d.trabajo)+'</p>':'')+
+   (d.trabajo?'<p class="sub" style="margin:10px 0 0">Trabajo: '+esc(d.trabajo)+'</p>':'')+(d.garantia?'<p class="sub" style="margin:6px 0 0">Garantía: '+d.garantia+' días desde la entrega</p>':'')+
    '<ul class="steps">'+ESTADOS.map((e,i)=>'<li class="'+(i<idx?'on':'')+(i===idx?' on cur':'')+'"><i></i>'+esc(e)+'</li>').join('')+'</ul>'+
    (d.actualizado?'<p class="sub" style="margin:12px 0 0;font-size:13px">Última actualización: '+esc(fecha(d.actualizado))+'</p>':'')+'</div>'+
    recibidoBox(d)+extrasBox(d)+espBox+'<div class="card"><b>Novedades</b>'+
