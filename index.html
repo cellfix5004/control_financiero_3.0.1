@@ -393,6 +393,12 @@ select option{background:var(--card);color:var(--tx)}
 .pre-n{display:flex;justify-content:space-between;gap:12px;font-size:15px}.pre-n span:first-child{font-weight:600;overflow-wrap:anywhere;min-width:0}.pre-n span:last-child{color:var(--mut);white-space:nowrap}
 .pre .bar{display:block;margin:6px 0 4px}.pre small{color:var(--mut)}
 @media(max-width:767px){.rz .gan{order:-2}.rz .pre{order:-1}}
+
+.rz button.card.med{grid-column:1/-1;width:100%;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:14px;padding:12px 18px}
+nav{z-index:20}
+.med>span:first-child{min-width:0}.med .k{display:block}.med small{display:block;color:var(--mut);overflow-wrap:anywhere}.med>b{font-size:19px;white-space:nowrap}
+@media(max-width:767px){.rz .med{order:-1}}
+@media(min-width:768px){.rz .pre:has(+.med){grid-column:1/3!important}.rz .pre+.med{grid-column:3!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:4px!important}.rz .pre+.med>b{font-size:23px;order:0}}
 </style>
 </head>
 <body>
@@ -549,6 +555,9 @@ function presMes(m){var D={},r={dado:0,vuelto:0};S.prestamos.forEach(function(p)
 /* Solo aparece mientras debas algo */
 function vDebo(){var tot=0,l=S.prestamos.filter(function(p){return p.dir==='recibido';}).map(function(p){var t=(+p.monto||0)+(+p.interes||0),pg=pagadoPres(p),pe=Math.max(0,r2(t-pg));tot+=pe;return {n:p.nombre,t:t,pg:pg,pe:pe,pc:t>0?Math.min(100,Math.floor(pg/t*100)):0};}).filter(function(x){return x.pe>0;}).sort(function(a,b){return b.pe-a.pe;});if(!l.length)return '';
  return '<button class="card pre" onclick="pdir=\'recibido\';goPres()"><span class="pre-t"><span class="k">'+(l.length===1?'Préstamo que debes':'Préstamos que debes')+'</span><b class="bad">'+nA('debo',tot)+'</b></span><span class="pre-l">'+l.slice(0,3).map(function(x){return '<span><span class="pre-n"><span>'+esc(x.n)+'</span><span>Falta '+L(x.pe)+'</span></span><span class="bar"><i style="display:block;width:'+x.pc+'%"></i></span><small>Pagado '+L(x.pg)+' de '+L(x.t)+' · '+x.pc+'%</small></span>';}).join('')+'</span>'+(l.length>3?'<small style="display:block;margin-top:8px">y '+(l.length-3)+' más</small>':'')+'</button>';}
+/* A quién le presté y todavía me debe; desaparece cuando todos pagan */
+function vMeDeben(){var tot=0,l=S.prestamos.filter(function(p){return p.dir!=='recibido';}).map(function(p){var pe=Math.max(0,r2((+p.monto||0)+(+p.interes||0)-pagadoPres(p)));tot+=pe;return {n:p.nombre,pe:pe};}).filter(function(x){return x.pe>0;}).sort(function(a,b){return b.pe-a.pe;});if(!l.length)return '';
+ return '<button class="card med" onclick="pdir=\'dado\';goPres()"><span><span class="k">Me deben de préstamos</span>'+l.slice(0,2).map(function(x){return '<small>'+esc(x.n)+(l.length>1?' · '+L(x.pe):'')+'</small>';}).join('')+(l.length>2?'<small>y '+(l.length-2)+' más</small>':'')+'</span><b class="ok">'+nA('medeben',tot)+'</b></button>';}
 function vResumen(){
  var l=S.tx.filter(function(t){return t.fecha.slice(0,7)===mes;}),s=sumas(l),pm=presMes(mes);s.gan=r2(s.gan-pm.dado+pm.vuelto);
  var pct=S.meta>0?Math.min(100,Math.round(s.ing/S.meta*100)):0;
@@ -557,7 +566,7 @@ function vResumen(){
  var deb=S.cobros.reduce(function(a,c){return a+Math.max(0,c.total-cobrado(c));},0);
  return '<div class="rz-t"><div><h1>Resumen</h1><p class="sub">Tu negocio este mes</p></div><input type="month" aria-label="Mes" value="'+mes+'" onchange="mes=this.value||mes;render()"></div><div class="als">'+alertasHtml()+'</div>'+
  '<div class="rz"><div class="card gan"><div class="k">Ganancia neta</div><div class="v '+(s.gan>=0?'ok':'bad')+'">'+nA('gan',s.gan)+'</div><div class="row" style="margin-top:8px"><span>Costo de lo vendido</span><b>−'+L(s.costo)+'</b></div>'+(S.sinIsv?'':'<div class="row"><span>ISV incluido (aprox.)</span><b>−'+L(s.isv)+'</b></div>')+(pm.dado?'<div class="row"><span>Dinero que prestaste</span><b>−'+L(pm.dado)+'</b></div>':'')+(pm.vuelto?'<div class="row"><span>Te devolvieron</span><b class="ok">+'+L(pm.vuelto)+'</b></div>':'')+'<label class="s-chk" style="margin:8px 0 0"><input type="checkbox" '+(S.sinIsv?'':'checked')+' onchange="S.sinIsv=!this.checked;save();render()"> Restar el ISV de la ganancia</label></div>'+
- '<div class="card"><div class="k">Ingresos</div><div class="v ok">'+nA('ing',s.ing)+'</div></div><div class="card"><div class="k">Gastos</div><div class="v bad">'+nA('gas',s.gas)+'</div></div><button class="card" onclick="go(\'cobrar\')"><div class="k">Por cobrar</div><div class="v">'+nA('deb',deb)+'</div></button><button class="card" onclick="go(\'cobrar\')"><div class="k">Trabajos con saldo</div><div class="v">'+S.cobros.filter(function(c){return c.total-cobrado(c)>0.005;}).length+'</div></button>'+vDebo()+'</div>'+vGrafica()+'<div class="col2">'+vEtapas()+
+ '<div class="card"><div class="k">Ingresos</div><div class="v ok">'+nA('ing',s.ing)+'</div></div><div class="card"><div class="k">Gastos</div><div class="v bad">'+nA('gas',s.gas)+'</div></div><button class="card" onclick="go(\'cobrar\')"><div class="k">Por cobrar</div><div class="v">'+nA('deb',deb)+'</div></button><button class="card" onclick="go(\'cobrar\')"><div class="k">Trabajos con saldo</div><div class="v">'+S.cobros.filter(function(c){return c.total-cobrado(c)>0.005;}).length+'</div></button>'+vDebo()+vMeDeben()+'</div>'+vGrafica()+'<div class="col2">'+vEtapas()+
  '<div class="card"><h2>Meta del mes</h2><label>Meta de ingresos (L)</label><input type="number" inputmode="decimal" value="'+(S.meta||'')+'" placeholder="Ej: 30000" onchange="S.meta=+this.value||0;save();render()">'+
  (S.meta>0?'<div class="bar"><i style="width:'+pct+'%"></i></div><small class="sub">'+pct+'% · faltan '+L(Math.max(0,S.meta-s.ing))+'</small>':'')+'</div>'+
  '</div>'+vDonaGastos(cats,porCat);}
