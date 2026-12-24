@@ -385,6 +385,14 @@ select option{background:var(--card);color:var(--tx)}
  .tec-wrap{grid-template-columns:260px minmax(0,1fr)!important;gap:16px}.tec .cols{grid-template-columns:minmax(0,1fr)!important}
  .tec-list .card{flex-wrap:wrap}.tec-list .row{flex-wrap:wrap}
 }
+
+/* ===== PRÉSTAMOS EN EL RESUMEN ===== */
+.rz button.card.pre{grid-column:1/-1;width:100%;display:block;padding:14px 18px}
+.pre-t{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}.pre-t b{font-size:19px;white-space:nowrap}
+.pre-l{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px 26px}
+.pre-n{display:flex;justify-content:space-between;gap:12px;font-size:15px}.pre-n span:first-child{font-weight:600;overflow-wrap:anywhere;min-width:0}.pre-n span:last-child{color:var(--mut);white-space:nowrap}
+.pre .bar{display:block;margin:6px 0 4px}.pre small{color:var(--mut)}
+@media(max-width:767px){.rz .gan{order:-2}.rz .pre{order:-1}}
 </style>
 </head>
 <body>
@@ -536,15 +544,20 @@ function trasRender(){var nueva=vA!==tab,s=lugar(tab)>=lugar(vA)?1:-1,pr=vA===nu
 window.addEventListener('resize',function(){segTodos();ondaPon(0);});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){segTodos();if(!document.body.classList.contains('staff'))nav();});
 function go(t){tab=t;msg='';menu=false;render();window.scrollTo(0,0);}
+/* Lo que prestas sale de tu ganancia el mes en que lo das y regresa cuando te pagan; el interés queda como ganancia */
+function presMes(m){var D={},r={dado:0,vuelto:0};S.prestamos.forEach(function(p){if(p.dir==='recibido')return;D[p.id]=1;if(String(p.fecha).slice(0,7)===m)r.dado+=+p.monto||0;});S.tx.forEach(function(t){if(t.prestamoId&&D[t.prestamoId]&&t.tipo==='entrada'&&t.fecha.slice(0,7)===m)r.vuelto+=t.monto;});return r;}
+/* Solo aparece mientras debas algo */
+function vDebo(){var tot=0,l=S.prestamos.filter(function(p){return p.dir==='recibido';}).map(function(p){var t=(+p.monto||0)+(+p.interes||0),pg=pagadoPres(p),pe=Math.max(0,r2(t-pg));tot+=pe;return {n:p.nombre,t:t,pg:pg,pe:pe,pc:t>0?Math.min(100,Math.floor(pg/t*100)):0};}).filter(function(x){return x.pe>0;}).sort(function(a,b){return b.pe-a.pe;});if(!l.length)return '';
+ return '<button class="card pre" onclick="pdir=\'recibido\';goPres()"><span class="pre-t"><span class="k">'+(l.length===1?'Préstamo que debes':'Préstamos que debes')+'</span><b class="bad">'+nA('debo',tot)+'</b></span><span class="pre-l">'+l.slice(0,3).map(function(x){return '<span><span class="pre-n"><span>'+esc(x.n)+'</span><span>Falta '+L(x.pe)+'</span></span><span class="bar"><i style="display:block;width:'+x.pc+'%"></i></span><small>Pagado '+L(x.pg)+' de '+L(x.t)+' · '+x.pc+'%</small></span>';}).join('')+'</span>'+(l.length>3?'<small style="display:block;margin-top:8px">y '+(l.length-3)+' más</small>':'')+'</button>';}
 function vResumen(){
- var l=S.tx.filter(function(t){return t.fecha.slice(0,7)===mes;}),s=sumas(l);
+ var l=S.tx.filter(function(t){return t.fecha.slice(0,7)===mes;}),s=sumas(l),pm=presMes(mes);s.gan=r2(s.gan-pm.dado+pm.vuelto);
  var pct=S.meta>0?Math.min(100,Math.round(s.ing/S.meta*100)):0;
  var porCat={};l.filter(function(t){return t.tipo==='gasto'||t.tipo==='salida';}).forEach(function(t){porCat[t.cat]=(porCat[t.cat]||0)+t.monto;});
  var cats=Object.keys(porCat).sort(function(a,b){return porCat[b]-porCat[a];});
  var deb=S.cobros.reduce(function(a,c){return a+Math.max(0,c.total-cobrado(c));},0);
  return '<div class="rz-t"><div><h1>Resumen</h1><p class="sub">Tu negocio este mes</p></div><input type="month" aria-label="Mes" value="'+mes+'" onchange="mes=this.value||mes;render()"></div><div class="als">'+alertasHtml()+'</div>'+
- '<div class="rz"><div class="card gan"><div class="k">Ganancia neta</div><div class="v '+(s.gan>=0?'ok':'bad')+'">'+nA('gan',s.gan)+'</div><div class="row" style="margin-top:8px"><span>Costo de lo vendido</span><b>−'+L(s.costo)+'</b></div>'+(S.sinIsv?'':'<div class="row"><span>ISV incluido (aprox.)</span><b>−'+L(s.isv)+'</b></div>')+'<label class="s-chk" style="margin:8px 0 0"><input type="checkbox" '+(S.sinIsv?'':'checked')+' onchange="S.sinIsv=!this.checked;save();render()"> Restar el ISV de la ganancia</label></div>'+
- '<div class="card"><div class="k">Ingresos</div><div class="v ok">'+nA('ing',s.ing)+'</div></div><div class="card"><div class="k">Gastos</div><div class="v bad">'+nA('gas',s.gas)+'</div></div><button class="card" onclick="go(\'cobrar\')"><div class="k">Por cobrar</div><div class="v">'+nA('deb',deb)+'</div></button><button class="card" onclick="go(\'cobrar\')"><div class="k">Trabajos con saldo</div><div class="v">'+S.cobros.filter(function(c){return c.total-cobrado(c)>0.005;}).length+'</div></button></div>'+vGrafica()+'<div class="col2">'+vEtapas()+
+ '<div class="rz"><div class="card gan"><div class="k">Ganancia neta</div><div class="v '+(s.gan>=0?'ok':'bad')+'">'+nA('gan',s.gan)+'</div><div class="row" style="margin-top:8px"><span>Costo de lo vendido</span><b>−'+L(s.costo)+'</b></div>'+(S.sinIsv?'':'<div class="row"><span>ISV incluido (aprox.)</span><b>−'+L(s.isv)+'</b></div>')+(pm.dado?'<div class="row"><span>Dinero que prestaste</span><b>−'+L(pm.dado)+'</b></div>':'')+(pm.vuelto?'<div class="row"><span>Te devolvieron</span><b class="ok">+'+L(pm.vuelto)+'</b></div>':'')+'<label class="s-chk" style="margin:8px 0 0"><input type="checkbox" '+(S.sinIsv?'':'checked')+' onchange="S.sinIsv=!this.checked;save();render()"> Restar el ISV de la ganancia</label></div>'+
+ '<div class="card"><div class="k">Ingresos</div><div class="v ok">'+nA('ing',s.ing)+'</div></div><div class="card"><div class="k">Gastos</div><div class="v bad">'+nA('gas',s.gas)+'</div></div><button class="card" onclick="go(\'cobrar\')"><div class="k">Por cobrar</div><div class="v">'+nA('deb',deb)+'</div></button><button class="card" onclick="go(\'cobrar\')"><div class="k">Trabajos con saldo</div><div class="v">'+S.cobros.filter(function(c){return c.total-cobrado(c)>0.005;}).length+'</div></button>'+vDebo()+'</div>'+vGrafica()+'<div class="col2">'+vEtapas()+
  '<div class="card"><h2>Meta del mes</h2><label>Meta de ingresos (L)</label><input type="number" inputmode="decimal" value="'+(S.meta||'')+'" placeholder="Ej: 30000" onchange="S.meta=+this.value||0;save();render()">'+
  (S.meta>0?'<div class="bar"><i style="width:'+pct+'%"></i></div><small class="sub">'+pct+'% · faltan '+L(Math.max(0,S.meta-s.ing))+'</small>':'')+'</div>'+
  '</div>'+vDonaGastos(cats,porCat);}
